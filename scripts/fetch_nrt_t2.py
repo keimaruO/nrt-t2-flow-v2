@@ -344,46 +344,53 @@ async def scrape_narita_dates(dates: list[str]) -> dict[str, list[dict[str, Any]
         await page.wait_for_timeout(2500)
 
         for d in dates:
-            try:
-                all_raw: list[dict[str, Any]] = []
-                page_idx = 0
-                while page_idx < 5:
-                    url = (
-                        f"/api/bff/searchFlight/?locale=ja&domInter=I&flightDepArr=D"
-                        f"&date={d}&page={page_idx}&size=500"
-                    )
-                    payload = await page.evaluate(
-                        """async (u) => {
-                            const r = await fetch(u, { credentials: 'include' });
-                            if (!r.ok) return { ok: false, status: r.status };
-                            const j = await r.json();
-                            return { ok: true, status: r.status, flights: j.flights || {} };
-                        }""",
-                        url,
-                    )
-                    if not payload.get("ok"):
-                        print(f"[narita] {d} page={page_idx} HTTP {payload.get('status')}", file=sys.stderr)
-                        break
-                    flights_block = payload.get("flights") or {}
-                    chunk = flights_block.get("data") or []
-                    all_raw.extend(chunk)
-                    if not flights_block.get("hasNextPage"):
-                        break
-                    page_idx += 1
+            t2_flights: list[dict[str, Any]] = []
+            for attempt in range(1, 3):
+                try:
+                    all_raw: list[dict[str, Any]] = []
+                    page_idx = 0
+                    while page_idx < 5:
+                        url = (
+                            f"/api/bff/searchFlight/?locale=ja&domInter=I&flightDepArr=D"
+                            f"&date={d}&page={page_idx}&size=500"
+                        )
+                        payload = await page.evaluate(
+                            """async (u) => {
+                                const r = await fetch(u, { credentials: 'include' });
+                                if (!r.ok) return { ok: false, status: r.status };
+                                const j = await r.json();
+                                return { ok: true, status: r.status, flights: j.flights || {} };
+                            }""",
+                            url,
+                        )
+                        if not payload.get("ok"):
+                            print(f"[narita] {d} attempt={attempt} page={page_idx} HTTP {payload.get('status')}", file=sys.stderr)
+                            break
+                        flights_block = payload.get("flights") or {}
+                        chunk = flights_block.get("data") or []
+                        all_raw.extend(chunk)
+                        if not flights_block.get("hasNextPage"):
+                            break
+                        page_idx += 1
 
-                seen_ids: set[str] = set()
-                t2_flights: list[dict[str, Any]] = []
-                for item in all_raw:
-                    parsed = transform_narita_item(item, d)
-                    if parsed and parsed["id"] not in seen_ids:
-                        seen_ids.add(parsed["id"])
-                        t2_flights.append(parsed)
-                t2_flights.sort(key=lambda x: (x["time"], x["code"]))
-                results[d] = t2_flights
-                print(f"[narita] {d}: {len(t2_flights)} T2 international departures")
-            except Exception as exc:
-                print(f"[narita] {d} failed: {exc}", file=sys.stderr)
-                results[d] = []
+                    seen_ids: set[str] = set()
+                    parsed_list: list[dict[str, Any]] = []
+                    for item in all_raw:
+                        parsed = transform_narita_item(item, d)
+                        if parsed and parsed["id"] not in seen_ids:
+                            seen_ids.add(parsed["id"])
+                            parsed_list.append(parsed)
+                    parsed_list.sort(key=lambda x: (x["time"], x["code"]))
+                    if len(parsed_list) >= MIN_VALID_FLIGHTS:
+                        t2_flights = parsed_list
+                        break
+                    await page.wait_for_timeout(1500 * attempt)
+                except Exception as exc:
+                    print(f"[narita] {d} attempt={attempt} failed: {exc}", file=sys.stderr)
+                    await page.wait_for_timeout(1500 * attempt)
+
+            results[d] = t2_flights
+            print(f"[narita] {d}: {len(t2_flights)} T2 international departures")
 
         await browser.close()
     return results
@@ -555,12 +562,14 @@ def main() -> int:
                 print(f"[aerodatabox] {d} fallback failed: {exc}", file=sys.stderr)
 
         if len(flights) >= MIN_VALID_FLIGHTS:
+            gate_known = sum(1 for f in flights if f.get("gate") is not None)
             existing_dates[d] = {
                 "date": d,
                 "source": source,
                 "fetchedAt": now_jst.isoformat(timespec="seconds"),
                 "flightCount": len(flights),
                 "totalSeats": sum(f["seats"] for f in flights if not f["canceled"]),
+                "gateCoverage": round(gate_known / len(flights), 3),
                 "flights": flights,
             }
             date_sources[d] = source

@@ -420,6 +420,127 @@ body {
   gap: 4px;
 }
 
+.live-reforecast-bar {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #c8d8ea;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.live-reforecast-label {
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.live-reforecast-input {
+  width: 82px;
+  padding: 5px 8px;
+  border: 1px solid #b8cce2;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 700;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+}
+
+.live-reforecast-result {
+  flex: 1 1 240px;
+  color: var(--ink-secondary);
+  line-height: 1.4;
+}
+
+/* Morning Prep Card */
+.prep-card {
+  background: linear-gradient(180deg, #fffdf9 0%, #ffffff 100%);
+  border-color: #ead7c5;
+}
+
+.prep-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.prep-item {
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.prep-item.primary {
+  background: var(--accent-soft);
+  border-color: #f0ccb2;
+}
+
+.prep-item-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.prep-item-val {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.prep-item.primary .prep-item-val {
+  color: var(--accent-strong);
+}
+
+.prep-item-sub {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.rush-alert-wrap {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rush-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.rush-row.hot {
+  background: var(--danger-soft);
+  border-color: #f4c2c2;
+  color: #7f1d1d;
+}
+
+.rush-row.warm {
+  background: var(--warn-soft);
+  border-color: #f5d6a1;
+  color: #78350f;
+}
+
+@media (max-width: 760px) {
+  .prep-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Card */
 .card {
   background: var(--surface);

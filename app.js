@@ -3,13 +3,35 @@
 
   const DATA_URL = "./data/flights_by_date.json";
   const STORAGE_KEYS = {
-    params: "nrt_t2_flow_v2_1_params",
+    params: "nrt_t2_flow_v2_2_params",
     actuals: "nrt_t2_flow_v2_actuals",
     profile: "nrt_t2_flow_v2_profile",
     taxInclusive: "nrt_t2_flow_v2_tax_incl",
   };
 
   const TAX_RATE = 0.10;
+
+  // Operating-hour (07:30–21:30 L.O.) & meal-time appetite multiplier
+  // 06:00 and 22:00 are outside JAPAN FOOD HALL operating hours (0.00)
+  const HOUR_APPETITE = {
+    6: 0.00,
+    7: 0.35,  // 07:30 open (half hour, light morning appetite)
+    8: 0.65,
+    9: 0.78,
+    10: 0.90,
+    11: 1.08,
+    12: 1.15,
+    13: 1.15,
+    14: 1.12,
+    15: 1.08,
+    16: 1.05,
+    17: 1.15,
+    18: 1.18,
+    19: 1.15,
+    20: 1.05,
+    21: 0.55, // 21:30 L.O. (half hour)
+    22: 0.00,
+  };
 
   // Default parameters (calibrated to real store benchmarks: avg 160-180M JPY, peak 200-220M JPY; no day-of-week multipliers)
   const DEFAULT_PARAMS = {
@@ -20,7 +42,7 @@
     bowlsPerGroup: 1.25,
     avgCheck: 3589, // 税抜ベース（税込+10%で ¥3,948/組）
     registerCapacity: 80,
-    storeCalib: 0.41,
+    storeCalib: 0.45,
   };
 
   // Meal timing distribution kernels (minutes before effective departure)
@@ -98,11 +120,14 @@
 
   const state = {
     dataset: null,
+    gatePriors: { byCode: new Map(), byAirline: new Map() },
     selectedDate: null,
     profile: loadProfile(),
     params: loadParams(),
     actuals: loadActuals(),
     taxInclusive: loadTaxInclusive(),
+    actual16Man: null,
+    latestForecast: null,
     selectedHour: null,
     activeTab: "forecast",
   };
@@ -118,6 +143,39 @@
 
   function clamp(val, min, max) {
     return Math.min(max, Math.max(min, val));
+  }
+
+  function buildGatePriors(datesMap) {
+    const codeAcc = new Map();
+    const airAcc = new Map();
+    for (const entry of Object.values(datesMap || {})) {
+      for (const f of entry.flights || []) {
+        const g = Number(f.gate);
+        if (!g || Number.isNaN(g)) continue;
+        let w = null;
+        if (g >= 61 && g <= 75) w = 1.15;
+        else if (g >= 81 && g <= 99) w = 0.78;
+        if (w == null) continue;
+        if (f.code) {
+          const prev = codeAcc.get(f.code) || { sum: 0, n: 0 };
+          prev.sum += w;
+          prev.n += 1;
+          codeAcc.set(f.code, prev);
+        }
+        const ac = f.airlineCode || (f.code || "").slice(0, 2);
+        if (ac) {
+          const prev = airAcc.get(ac) || { sum: 0, n: 0 };
+          prev.sum += w;
+          prev.n += 1;
+          airAcc.set(ac, prev);
+        }
+      }
+    }
+    const byCode = new Map();
+    for (const [k, v] of codeAcc.entries()) byCode.set(k, v.sum / v.n);
+    const byAirline = new Map();
+    for (const [k, v] of airAcc.entries()) byAirline.set(k, v.sum / v.n);
+    return { byCode, byAirline };
   }
 
   function loadProfile() {
@@ -196,18 +254,30 @@
     return `${h}:${m}`;
   }
 
-  function getGateInfo(gate) {
-    if (gate == null || Number.isNaN(Number(gate))) {
-      return { zone: "UNKNOWN", label: "未定", weight: 1.0 };
+  function getGateInfo(flight) {
+    const gate = flight?.gate;
+    if (gate != null && !Number.isNaN(Number(gate))) {
+      const g = Number(gate);
+      if (g >= 61 && g <= 75) {
+        return { zone: "MAIN", label: `本館 ${g}`, weight: 1.15, inferred: false };
+      }
+      if (g >= 81 && g <= 99) {
+        return { zone: "SAT", label: `サテライト ${g}`, weight: 0.78, inferred: false };
+      }
+      return { zone: "OTHER", label: `G${g}`, weight: 1.0, inferred: false };
     }
-    const g = Number(gate);
-    if (g >= 61 && g <= 75) {
-      return { zone: "MAIN", label: `本館 ${g}`, weight: 1.15 };
+    // Use historical flight-code or airline gate-zone prior to avoid +6% bias on tomorrow/day-after-tomorrow
+    const codeW = flight?.code ? state.gatePriors.byCode.get(flight.code) : undefined;
+    const ac = flight?.airlineCode || (flight?.code || "").slice(0, 2);
+    const airW = ac ? state.gatePriors.byAirline.get(ac) : undefined;
+    const estW = codeW ?? airW ?? 0.95;
+    if (estW >= 1.05) {
+      return { zone: "MAIN", label: "未定(本館傾向)", weight: estW, inferred: true };
     }
-    if (g >= 81 && g <= 99) {
-      return { zone: "SAT", label: `サテライト ${g}`, weight: 0.78 };
+    if (estW <= 0.88) {
+      return { zone: "SAT", label: "未定(サテ傾向)", weight: estW, inferred: true };
     }
-    return { zone: "OTHER", label: `G${g}`, weight: 1.0 };
+    return { zone: "UNKNOWN", label: "未定(T2平均)", weight: estW, inferred: true };
   }
 
   function isLongHaulFlight(f) {
@@ -219,15 +289,18 @@
   }
 
   /**
-   * Core physics-consistent forecast engine (no day-of-week multipliers).
-   * Invariant enforced at every flight, every hour, and daily total:
-   *   seats >= pax >= fhVisitors >= ramenVisitors >= groups
+   * Core physics-consistent forecast engine (v2.2, no day-of-week multipliers).
+   * - Respects JAPAN FOOD HALL operating window (07:30–21:30 L.O.) & meal-time appetite
+   * - Uses flight/airline gate-zone priors when gates are unpublished
+   * - Guarantees exact arithmetic consistency (daily totals === sum of hourly buckets)
+   * - Enforces physical invariant everywhere: seats >= pax >= fhVisitors >= ramenVisitors >= groups
    */
   function computeForecast(flights, dateStr, params, profileKey) {
     const holiday = getHolidayInfo(dateStr);
     const loadFactor = clamp(params.baseLoadFactor * holiday.mult, 0.55, 0.96);
     const kernel = TIMING_PROFILES[profileKey]?.weights || TIMING_PROFILES.B.weights;
     const safeStoreCalib = clamp(params.storeCalib, 0.30, 1.35);
+    const safePartySize = Math.max(1.0, Number(params.avgPartySize || 1.28));
 
     const hours = {};
     for (let h = 6; h <= 22; h++) {
@@ -242,6 +315,8 @@
         bowlsMin: 0,
         bowlsMax: 0,
         sales: 0,
+        salesExcl: 0,
+        salesIncl: 0,
         loadRate: 0,
         invariantOk: true,
         topFlights: [],
@@ -249,18 +324,15 @@
     }
 
     const enrichedFlights = [];
-    let totalSeats = 0;
-    let totalPax = 0;
-    let totalFh = 0;
-    let totalRamen = 0;
-    let totalGroups = 0;
+    const majorDelays = [];
     let activeCount = 0;
     let canceledCount = 0;
     let delayedCount = 0;
+    let knownGateCount = 0;
 
     for (const f of flights) {
       const depMin = parseHHMM(f.time);
-      const gateInfo = getGateInfo(f.gate);
+      const gateInfo = getGateInfo(f);
       const longHaul = isLongHaulFlight(f);
       const delayMin = Math.max(0, Number(f.delay || 0));
       const effectiveDepMin = depMin != null ? depMin + delayMin : null;
@@ -283,6 +355,7 @@
       }
 
       activeCount += 1;
+      if (!gateInfo.inferred) knownGateCount += 1;
       if (delayMin >= 15) delayedCount += 1;
 
       const seats = Math.max(0, Number(f.seats || 0));
@@ -291,27 +364,65 @@
       const carrierWeight = f.lcc ? 1.25 : longHaul ? 1.12 : 1.0;
       const delayBoost = delayMin >= 120 ? 1.30 : delayMin >= 60 ? 1.18 : 1.0;
 
-      const fhCapture = clamp(
+      const baseFhCapture = clamp(
         params.baseFhRate * gateWeight * carrierWeight * delayBoost * safeStoreCalib,
         0.08,
         0.58
       );
-      const fhVisitors = Math.min(pax, pax * fhCapture);
-
       const ramenShare = clamp(
         params.baseRamenShare * (longHaul ? 1.08 : 1.0),
         0.10,
         0.60
       );
-      const ramenVisitors = Math.min(fhVisitors, fhVisitors * ramenShare);
-      const safePartySize = Math.max(1.0, Number(params.avgPartySize || 1.28));
-      const groups = Math.min(ramenVisitors, ramenVisitors / safePartySize);
 
-      totalSeats += seats;
-      totalPax += pax;
-      totalFh += fhVisitors;
-      totalRamen += ramenVisitors;
-      totalGroups += groups;
+      let fFh = 0;
+      let fRamen = 0;
+      let fGroups = 0;
+
+      // Distribute across operating hours (07:30–21:30 L.O.)
+      for (const k of kernel) {
+        const mealMin = effectiveDepMin - k.offsetMin;
+        const mealHour = Math.floor(mealMin / 60);
+        if (mealHour < 6 || mealHour > 22) continue;
+        const appetite = HOUR_APPETITE[mealHour] ?? 0;
+        const wSeats = seats * k.w;
+        const wPax = pax * k.w;
+        const bucket = hours[mealHour];
+
+        // Even during closed hours (06:00, 22:00), keep seats/pax visible while appetite=0 yields 0 visits
+        const effCapture = clamp(baseFhCapture * appetite, 0, 0.58);
+        const wFh = Math.min(wPax, wPax * effCapture);
+        const wRamen = Math.min(wFh, wFh * ramenShare);
+        const wGroups = Math.min(wRamen, wRamen / safePartySize);
+
+        bucket.seats += wSeats;
+        bucket.pax += wPax;
+        bucket.fhVisitors += wFh;
+        bucket.ramenVisitors += wRamen;
+        bucket.groups += wGroups;
+        if (wGroups > 0.05) {
+          bucket.topFlights.push({
+            code: f.code,
+            dest: f.dest,
+            time: formatMinToHHMM(effectiveDepMin),
+            contrib: wGroups,
+          });
+        }
+        fFh += wFh;
+        fRamen += wRamen;
+        fGroups += wGroups;
+      }
+
+      if (delayMin >= 60) {
+        majorDelays.push({
+          code: f.code,
+          dest: f.dest,
+          origTime: f.time,
+          effTime: formatMinToHHMM(effectiveDepMin),
+          delay: delayMin,
+          groups: fGroups,
+        });
+      }
 
       enrichedFlights.push({
         ...f,
@@ -321,42 +432,31 @@
         carrierWeight,
         delayBoost,
         pax,
-        fhVisitors,
-        ramenVisitors,
-        groups,
+        fhVisitors: fFh,
+        ramenVisitors: fRamen,
+        groups: fGroups,
       });
-
-      // Distribute across 06:00–22:00 hourly buckets using selected meal timing kernel
-      for (const k of kernel) {
-        const mealMin = effectiveDepMin - k.offsetMin;
-        const mealHour = Math.floor(mealMin / 60);
-        const clampedHour = clamp(mealHour, 6, 22);
-        // Only count meals reasonably inside operating window [05:00..23:30]
-        if (mealHour < 4 || mealHour > 23) continue;
-        const bucket = hours[clampedHour];
-        bucket.seats += seats * k.w;
-        bucket.pax += pax * k.w;
-        bucket.fhVisitors += fhVisitors * k.w;
-        bucket.ramenVisitors += ramenVisitors * k.w;
-        bucket.groups += groups * k.w;
-        bucket.topFlights.push({
-          code: f.code,
-          dest: f.dest,
-          time: formatMinToHHMM(effectiveDepMin),
-          contrib: groups * k.w,
-        });
-      }
     }
 
     const hourlyList = [];
+    let totalSeats = 0;
+    let totalPax = 0;
+    let totalFh = 0;
+    let totalRamen = 0;
+    let totalGroups = 0;
     let peakHour = null;
     let maxLoadRate = 0;
     let allHourlyInvariantsOk = true;
+
     const bowlsPerGroup = Math.max(1.0, Number(params.bowlsPerGroup || 1.25));
     const minBpg = Math.max(1.0, bowlsPerGroup - 0.10);
     const maxBpg = bowlsPerGroup + 0.18;
     const avgCheck = Math.max(500, Number(params.avgCheck || 3589));
     const regCap = Math.max(20, Number(params.registerCapacity || 80));
+
+    let cp16Groups = 0;
+    let cp16Bowls = 0;
+    let cp16SalesExcl = 0;
 
     for (let h = 6; h <= 22; h++) {
       const b = hours[h];
@@ -364,6 +464,8 @@
       b.bowlsMin = b.groups * minBpg;
       b.bowlsMax = b.groups * maxBpg;
       b.sales = b.groups * avgCheck;
+      b.salesExcl = b.sales;
+      b.salesIncl = b.sales * (1 + TAX_RATE);
       b.loadRate = (b.groups / regCap) * 100;
       b.invariantOk =
         b.seats + 1e-6 >= b.pax &&
@@ -372,7 +474,18 @@
         b.ramenVisitors + 1e-6 >= b.groups;
       if (!b.invariantOk) allHourlyInvariantsOk = false;
 
-      // Aggregate same flight contributions within an hour
+      totalSeats += b.seats;
+      totalPax += b.pax;
+      totalFh += b.fhVisitors;
+      totalRamen += b.ramenVisitors;
+      totalGroups += b.groups;
+
+      if (h <= 15) {
+        cp16Groups += b.groups;
+        cp16Bowls += b.bowls;
+        cp16SalesExcl += b.salesExcl;
+      }
+
       const map = new Map();
       for (const tf of b.topFlights) {
         const prev = map.get(tf.code);
@@ -398,20 +511,6 @@
     const totalBowlsMax = totalGroups * maxBpg;
     const totalSalesExcl = totalGroups * avgCheck;
     const totalSalesIncl = totalSalesExcl * (1 + TAX_RATE);
-
-    // 16:00 intermediate checkpoint (cumulative 06:00–15:59)
-    let cp16Groups = 0;
-    let cp16Bowls = 0;
-    let cp16SalesExcl = 0;
-    for (const b of hourlyList) {
-      b.salesExcl = b.sales;
-      b.salesIncl = b.sales * (1 + TAX_RATE);
-      if (b.hour <= 15) {
-        cp16Groups += b.groups;
-        cp16Bowls += b.bowls;
-        cp16SalesExcl += b.salesExcl;
-      }
-    }
     const cp16SalesIncl = cp16SalesExcl * (1 + TAX_RATE);
 
     return {
@@ -421,6 +520,8 @@
       activeCount,
       canceledCount,
       delayedCount,
+      knownGateCount,
+      majorDelays,
       totals: {
         seats: totalSeats,
         pax: totalPax,
@@ -970,6 +1071,164 @@
     });
   }
 
+  function renderLive16Reforecast(fc) {
+    const out = document.getElementById("live16Result");
+    const val = state.actual16Man;
+    if (!val || val <= 0) {
+      out.innerHTML =
+        "16時時点のレジ売上(万円)を入れると、夕方残り杯数と最終着地を自動修正します";
+      return;
+    }
+    const actual16Yen = val * 10000;
+    const fc16Yen = state.taxInclusive ? fc.checkpoint16.salesIncl : fc.checkpoint16.salesExcl;
+    const fcTotalYen = state.taxInclusive ? fc.totals.salesIncl : fc.totals.salesExcl;
+    const fcRemYen = Math.max(0, fcTotalYen - fc16Yen);
+    const fcRemBowls = Math.max(0, fc.totals.bowls - fc.checkpoint16.bowls);
+
+    const rawRatio = fc16Yen > 0 ? actual16Yen / fc16Yen : 1.0;
+    const adjRatio = clamp(rawRatio, 0.60, 1.50);
+    const diffPct = (rawRatio - 1) * 100;
+
+    const projRemYen = fcRemYen * adjRatio;
+    const projFinalYen = actual16Yen + projRemYen;
+    const projRemBowls = fcRemBowls * adjRatio;
+    const deltaBowls = Math.round(projRemBowls - fcRemBowls);
+    const signPct = diffPct >= 0 ? `+${diffPct.toFixed(1)}%` : `${diffPct.toFixed(1)}%`;
+    const deltaTxt =
+      deltaBowls >= 10
+        ? `<b style="color:#b91c1c;">夕方追加仕込み推奨 +${deltaBowls}杯</b>`
+        : deltaBowls <= -10
+          ? `<b style="color:#157a3c;">夕方余剰見込み ${deltaBowls}杯（追加控えめ）</b>`
+          : `<b>ほぼ予定通り（${deltaBowls >= 0 ? "+" : ""}${deltaBowls}杯）</b>`;
+
+    out.innerHTML = `
+      16時予測比 <b>${signPct}</b> →
+      最終着地予測 <b>¥${Math.round(projFinalYen).toLocaleString()}</b>（残り16時〜閉店 <b>約${Math.round(projRemBowls)}杯</b>）· ${deltaTxt}
+    `;
+  }
+
+  function computePrepMetrics(fc) {
+    const bowls = Math.round(fc.totals.bowls);
+    const bowlsMax = Math.round(fc.totals.bowlsMax);
+    const noodles = Math.ceil(bowls * 1.12); // 大盛り12%想定
+    const noodlesMax = Math.ceil(bowlsMax * 1.12);
+    const soupL = (bowls * 0.30).toFixed(0); // 1杯300ml換算
+    const soupMaxL = (bowlsMax * 0.30).toFixed(0);
+    const chickenSlices = Math.ceil(bowls * 3.2); // 標準2枚 / Special5枚加重
+    const eggs = Math.ceil(bowls * 0.55); // Special・Truffle・トッピング加重
+    const roastBeef = Math.ceil(bowls * 0.75); // Special A 4枚・トッピング加重
+    return { bowls, bowlsMax, noodles, noodlesMax, soupL, soupMaxL, chickenSlices, eggs, roastBeef };
+  }
+
+  function detectRushWaves(fc) {
+    const lunchHours = fc.hourly.filter((h) => h.hour >= 11 && h.hour <= 15);
+    const dinnerHours = fc.hourly.filter((h) => h.hour >= 16 && h.hour <= 20);
+    const peakOf = (arr) => arr.reduce((a, b) => (b.bowls > a.bowls ? b : a), arr[0]);
+    const lunchPeak = peakOf(lunchHours);
+    const dinnerPeak = peakOf(dinnerHours);
+
+    const busyHours = fc.hourly.filter((h) => h.bowls >= 45 || h.loadRate >= 60);
+    return { lunchPeak, dinnerPeak, busyHours };
+  }
+
+  function renderMorningPrep(fc) {
+    const m = computePrepMetrics(fc);
+    const gatePct = fc.activeCount > 0 ? Math.round((fc.knownGateCount / fc.activeCount) * 100) : 0;
+    document.getElementById("prepSubDesc").textContent =
+      `対象 ${fc.date}（${fc.activeCount}便 · ゲート確定率 ${gatePct}%${gatePct < 50 ? "／未定便は過去実績で補正済" : ""}）`;
+
+    document.getElementById("prepGrid").innerHTML = `
+      <div class="prep-item primary">
+        <div class="prep-item-label">麺（大盛12%込）</div>
+        <div class="prep-item-val">${m.noodles.toLocaleString()}玉</div>
+        <div class="prep-item-sub">安全上限 ${m.noodlesMax.toLocaleString()}玉</div>
+      </div>
+      <div class="prep-item primary">
+        <div class="prep-item-label">鶏白湯スープ (0.3L/杯)</div>
+        <div class="prep-item-val">${m.soupL} L</div>
+        <div class="prep-item-sub">安全上限 ${m.soupMaxL} L (${m.bowlsMax}杯)</div>
+      </div>
+      <div class="prep-item">
+        <div class="prep-item-label">鶏チャーシュー目安</div>
+        <div class="prep-item-val">${m.chickenSlices.toLocaleString()}枚</div>
+        <div class="prep-item-sub">平均3.2枚/杯換算</div>
+      </div>
+      <div class="prep-item">
+        <div class="prep-item-label">味玉 目安</div>
+        <div class="prep-item-val">${m.eggs.toLocaleString()}個</div>
+        <div class="prep-item-sub">構成比55%換算</div>
+      </div>
+      <div class="prep-item">
+        <div class="prep-item-label">ローストビーフ目安</div>
+        <div class="prep-item-val">${m.roastBeef.toLocaleString()}枚</div>
+        <div class="prep-item-sub">Special A/追加換算</div>
+      </div>
+    `;
+
+    const { lunchPeak, dinnerPeak, busyHours } = detectRushWaves(fc);
+    const rows = [];
+    const paceSec = (bowls) => (bowls > 0 ? Math.round(3600 / bowls) : 0);
+
+    if (lunchPeak && lunchPeak.bowls >= 20) {
+      const hot = lunchPeak.loadRate >= 75 || lunchPeak.bowls >= 65;
+      rows.push(`
+        <div class="rush-row ${hot ? "hot" : "warm"}">
+          <span><b>昼ピーク波</b>：${String(lunchPeak.hour).padStart(2, "0")}:00台 最大 <b>${Math.round(lunchPeak.groups)}組 / ${Math.round(lunchPeak.bowls)}杯</b>（約${paceSec(lunchPeak.bowls)}秒に1杯）</span>
+          <span>${hot ? "レジ2台＋麺茹で応援推奨" : "通常ピーク体制"}</span>
+        </div>`);
+    }
+    if (dinnerPeak && dinnerPeak.bowls >= 20) {
+      const hot = dinnerPeak.loadRate >= 75 || dinnerPeak.bowls >= 65;
+      rows.push(`
+        <div class="rush-row ${hot ? "hot" : "warm"}">
+          <span><b>夕方ピーク波</b>：${String(dinnerPeak.hour).padStart(2, "0")}:00台 最大 <b>${Math.round(dinnerPeak.groups)}組 / ${Math.round(dinnerPeak.bowls)}杯</b>（約${paceSec(dinnerPeak.bowls)}秒に1杯）</span>
+          <span>${hot ? "レジ2台＋洗い場応援推奨" : "夕方シフト標準"}</span>
+        </div>`);
+    }
+    if (busyHours.length > 0) {
+      const hrs = busyHours.map((h) => `${String(h.hour).padStart(2, "0")}時`).join("・");
+      rows.push(`
+        <div class="rush-row">
+          <span><b>高稼働時間帯</b>（45杯/時以上）：${hrs}</span>
+          <span>計 ${busyHours.length}時間</span>
+        </div>`);
+    }
+    if (fc.majorDelays.length > 0) {
+      const list = fc.majorDelays
+        .slice(0, 3)
+        .map((d) => `${d.code} ${d.dest}(+${d.delay}分→${d.effTime}発)`)
+        .join(" / ");
+      rows.push(`
+        <div class="rush-row hot">
+          <span><b>遅延ブースト警戒（60分+遅延 ${fc.majorDelays.length}便）</b>：${list}</span>
+          <span>後ろ倒し波に注意</span>
+        </div>`);
+    }
+    document.getElementById("rushAlertBox").innerHTML = rows.join("");
+  }
+
+  function buildPrepMemoText(fc) {
+    const m = computePrepMetrics(fc);
+    const { lunchPeak, dinnerPeak } = detectRushWaves(fc);
+    const salesIncl = Math.round(fc.totals.salesIncl).toLocaleString();
+    const salesExcl = Math.round(fc.totals.salesExcl).toLocaleString();
+    const cp16Incl = Math.round(fc.checkpoint16.salesIncl).toLocaleString();
+    return [
+      `【NRT T2 朝仕込みメモ】${fc.date} (${formatDateShort(fc.date)})`,
+      `対象: T2国際線出発 ${fc.activeCount}便${fc.holiday.label ? ` / ${fc.holiday.label}(${fc.holiday.mult}×)` : ""}`,
+      `予測: ${Math.round(fc.totals.groups)}組 / ${m.bowls}杯 (上限${m.bowlsMax}杯)`,
+      `予測売上: 税込 ¥${salesIncl} (税抜 ¥${salesExcl})`,
+      `16時中間点検予測: 税込 ¥${cp16Incl} (${Math.round(fc.checkpoint16.bowls)}杯)`,
+      `--- 朝の仕込み目安 ---`,
+      `・麺(大盛込): ${m.noodles}玉 (上限 ${m.noodlesMax}玉)`,
+      `・鶏白湯スープ: ${m.soupL}L (上限 ${m.soupMaxL}L)`,
+      `・鶏チャーシュー: ${m.chickenSlices}枚 / 味玉: ${m.eggs}個 / ローストビーフ: ${m.roastBeef}枚`,
+      `--- 混雑ピーク ---`,
+      `・昼: ${String(lunchPeak.hour).padStart(2, "0")}:00台 ${Math.round(lunchPeak.bowls)}杯/時`,
+      `・夕: ${String(dinnerPeak.hour).padStart(2, "0")}:00台 ${Math.round(dinnerPeak.bowls)}杯/時`,
+    ].join("\n");
+  }
+
   function renderForecastViews() {
     const entry = state.dataset?.dates?.[state.selectedDate];
     const notice = document.getElementById("dataNotice");
@@ -985,8 +1244,11 @@
     }
 
     const fc = computeForecast(flights, state.selectedDate, state.params, state.profile);
+    state.latestForecast = fc;
     renderHolidayBanner(fc.holiday, fc.loadFactor);
     renderKPIs(fc);
+    renderLive16Reforecast(fc);
+    renderMorningPrep(fc);
     renderFunnel(fc);
     renderHourlyChart(fc);
     renderHourlyTable(fc);
@@ -1004,6 +1266,7 @@
     badge.textContent = "取得中…";
     try {
       state.dataset = await fetchDataset();
+      state.gatePriors = buildGatePriors(state.dataset?.dates);
       const updated = state.dataset?.meta?.updatedAt;
       if (updated) {
         const m = String(updated).match(/^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
@@ -1050,6 +1313,34 @@
       state.taxInclusive = !state.taxInclusive;
       localStorage.setItem(STORAGE_KEYS.taxInclusive, state.taxInclusive ? "1" : "0");
       renderForecastViews();
+    });
+
+    document.getElementById("actual16Input").addEventListener("input", (e) => {
+      const v = Number(e.target.value);
+      state.actual16Man = v > 0 ? v : null;
+      if (state.latestForecast) renderLive16Reforecast(state.latestForecast);
+    });
+
+    document.getElementById("clear16Btn").addEventListener("click", () => {
+      state.actual16Man = null;
+      document.getElementById("actual16Input").value = "";
+      if (state.latestForecast) renderLive16Reforecast(state.latestForecast);
+    });
+
+    document.getElementById("copyPrepBtn").addEventListener("click", async () => {
+      if (!state.latestForecast) return;
+      const text = buildPrepMemoText(state.latestForecast);
+      const btn = document.getElementById("copyPrepBtn");
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = "コピーしました！";
+      } catch (_) {
+        window.prompt("以下をコピーして共有してください:", text);
+        btn.textContent = "表示しました";
+      }
+      setTimeout(() => {
+        btn.textContent = "仕込みメモをコピー";
+      }, 1800);
     });
 
     document.getElementById("historyDateSelect").addEventListener("change", (e) => {
@@ -1124,7 +1415,7 @@
     });
 
     document.getElementById("resetCalibBtn").addEventListener("click", () => {
-      state.params.storeCalib = 1.0;
+      state.params.storeCalib = DEFAULT_PARAMS.storeCalib;
       saveParams();
       renderAll();
     });

@@ -382,6 +382,44 @@ body {
   color: var(--ink-secondary);
 }
 
+/* 16:00 Checkpoint Card */
+.checkpoint-card {
+  background: linear-gradient(90deg, #ffffff 0%, #f5f8fc 100%);
+  border-color: #d2dfee;
+  padding: 13px 16px;
+}
+
+.checkpoint-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.checkpoint-main {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--navy);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin-top: 2px;
+}
+
+.checkpoint-alt {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  margin-left: 8px;
+}
+
+.checkpoint-badge-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
 /* Card */
 .card {
   background: var(--surface);

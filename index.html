@@ -29,7 +29,8 @@
       </div>
       <div class="header-status">
         <span id="invariantBadge" class="status-pill ok">● 物理整合性 OK</span>
-        <span class="status-pill navy">曜日倍率なし（実便・座席ベース）</span>
+        <span class="status-pill navy">曜日倍率なし</span>
+        <button id="taxToggleBtn" class="icon-btn" type="button" title="税込(+10%)と税抜を切替">税込 (+10%)</button>
         <span id="updatedAtBadge" class="status-pill num">読込中…</span>
         <button id="reloadBtn" class="icon-btn" type="button" title="最新データを再取得">↻ 更新</button>
       </div>
@@ -70,9 +71,10 @@
           <div id="kpiPeakInfo" class="kpi-sub num">ピーク: —</div>
         </article>
         <article class="kpi-card">
-          <div class="kpi-label">予測売上</div>
+          <div class="kpi-label" id="kpiSalesLabel">予測売上（税込 +10%）</div>
           <div class="kpi-value num" id="kpiSales">—</div>
-          <div id="kpiAvgCheck" class="kpi-sub num">客単価: ¥3,589/組</div>
+          <div id="kpiSalesAlt" class="kpi-sub num">税抜: —</div>
+          <div id="kpiSalesTier" class="kpi-sub"></div>
         </article>
         <article class="kpi-card">
           <div class="kpi-label">最大レジ負荷率（80組/時基準）</div>
@@ -80,6 +82,20 @@
           <div id="kpiLoadStatus" class="kpi-sub">—</div>
         </article>
       </div>
+
+      <article class="card checkpoint-card">
+        <div class="checkpoint-inner">
+          <div>
+            <div class="kpi-label">16:00 中間点検 予測（06:00〜15:59 累計）</div>
+            <div class="checkpoint-main num">
+              <span id="kpi16Sales">—</span>
+              <span id="kpi16SalesAlt" class="checkpoint-alt"></span>
+            </div>
+            <div id="kpi16Meta" class="kpi-sub num">—</div>
+          </div>
+          <div id="kpi16BadgeWrap" class="checkpoint-badge-wrap"></div>
+        </div>
+      </article>
 
       <article class="card">
         <div class="card-header">
@@ -257,6 +273,36 @@
           <button id="resetParamsBtn" type="button" class="btn-secondary">初期値に戻す</button>
         </div>
         <div class="form-grid" id="paramSliders"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">メニュー単価リファレンス（税抜 → 税込 +10%）</h2>
+            <p class="card-desc">店舗実メニュー基準（通常平均 160〜180万 / 混雑日 180〜200万超 / 過去最大 220万 / 16時中間点検 通常80万・混雑100万）</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>メニュー</th>
+                <th>税抜価格</th>
+                <th>税込価格 (+10%)</th>
+              </tr>
+            </thead>
+            <tbody class="num">
+              <tr><td>鶏白湯 Soba / 鶏白湯醤油 Soba</td><td>¥1,800</td><td><strong>¥1,980</strong></td></tr>
+              <tr><td>鶏白湯 Special Soba B / 醤油 B</td><td>¥2,200</td><td><strong>¥2,420</strong></td></tr>
+              <tr><td>鶏白湯 Special Soba A / 醤油 A</td><td>¥2,800</td><td><strong>¥3,080</strong></td></tr>
+              <tr><td>鶏白湯 Truffle 味玉 Soba / 醤油</td><td>¥3,200</td><td><strong>¥3,520</strong></td></tr>
+              <tr><td>麺大盛り・スープ増量</td><td>¥200</td><td><strong>¥220</strong></td></tr>
+              <tr><td>味玉 / 海苔5枚 / 九条ネギ</td><td>¥300</td><td><strong>¥330</strong></td></tr>
+              <tr><td>低温調理鶏チャーシュー / ローストビーフ</td><td>¥500 / ¥800</td><td><strong>¥550 / ¥880</strong></td></tr>
+              <tr><td>生ビール / ハイボール / コーラ / 烏龍茶</td><td>¥800 / ¥700 / ¥455 / ¥364</td><td><strong>¥880 / ¥770 / ¥500 / ¥400</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
       </article>
     </section>
 

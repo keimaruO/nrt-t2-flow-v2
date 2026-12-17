@@ -3,21 +3,24 @@
 
   const DATA_URL = "./data/flights_by_date.json";
   const STORAGE_KEYS = {
-    params: "nrt_t2_flow_v2_params",
+    params: "nrt_t2_flow_v2_1_params",
     actuals: "nrt_t2_flow_v2_actuals",
     profile: "nrt_t2_flow_v2_profile",
+    taxInclusive: "nrt_t2_flow_v2_tax_incl",
   };
 
-  // Default parameters (strictly per v2 specification; no day-of-week multipliers)
+  const TAX_RATE = 0.10;
+
+  // Default parameters (calibrated to real store benchmarks: avg 160-180M JPY, peak 200-220M JPY; no day-of-week multipliers)
   const DEFAULT_PARAMS = {
     baseLoadFactor: 0.80,
     baseFhRate: 0.22,
     baseRamenShare: 0.32,
     avgPartySize: 1.28,
     bowlsPerGroup: 1.25,
-    avgCheck: 3589,
+    avgCheck: 3589, // 税抜ベース（税込+10%で ¥3,948/組）
     registerCapacity: 80,
-    storeCalib: 1.00,
+    storeCalib: 0.41,
   };
 
   // Meal timing distribution kernels (minutes before effective departure)
@@ -99,9 +102,19 @@
     profile: loadProfile(),
     params: loadParams(),
     actuals: loadActuals(),
+    taxInclusive: loadTaxInclusive(),
     selectedHour: null,
     activeTab: "forecast",
   };
+
+  function loadTaxInclusive() {
+    const saved = localStorage.getItem(STORAGE_KEYS.taxInclusive);
+    return saved === null ? true : saved === "1";
+  }
+
+  function taxMult() {
+    return state.taxInclusive ? 1 + TAX_RATE : 1.0;
+  }
 
   function clamp(val, min, max) {
     return Math.min(max, Math.max(min, val));
@@ -383,7 +396,23 @@
     const totalBowls = totalGroups * bowlsPerGroup;
     const totalBowlsMin = totalGroups * minBpg;
     const totalBowlsMax = totalGroups * maxBpg;
-    const totalSales = totalGroups * avgCheck;
+    const totalSalesExcl = totalGroups * avgCheck;
+    const totalSalesIncl = totalSalesExcl * (1 + TAX_RATE);
+
+    // 16:00 intermediate checkpoint (cumulative 06:00–15:59)
+    let cp16Groups = 0;
+    let cp16Bowls = 0;
+    let cp16SalesExcl = 0;
+    for (const b of hourlyList) {
+      b.salesExcl = b.sales;
+      b.salesIncl = b.sales * (1 + TAX_RATE);
+      if (b.hour <= 15) {
+        cp16Groups += b.groups;
+        cp16Bowls += b.bowls;
+        cp16SalesExcl += b.salesExcl;
+      }
+    }
+    const cp16SalesIncl = cp16SalesExcl * (1 + TAX_RATE);
 
     return {
       date: dateStr,
@@ -401,7 +430,16 @@
         bowls: totalBowls,
         bowlsMin: totalBowlsMin,
         bowlsMax: totalBowlsMax,
-        sales: totalSales,
+        sales: totalSalesExcl,
+        salesExcl: totalSalesExcl,
+        salesIncl: totalSalesIncl,
+      },
+      checkpoint16: {
+        groups: cp16Groups,
+        bowls: cp16Bowls,
+        salesExcl: cp16SalesExcl,
+        salesIncl: cp16SalesIncl,
+        sharePct: totalGroups > 0 ? (cp16Groups / totalGroups) * 100 : 0,
       },
       peakHour,
       maxLoadRate,
@@ -498,9 +536,56 @@
       ? `ピーク: ${String(fc.peakHour.hour).padStart(2, "0")}:00台 (${Math.round(fc.peakHour.groups)}組 / ${Math.round(fc.peakHour.bowls)}杯)`
       : "ピーク: —";
 
-    document.getElementById("kpiSales").textContent = `¥${Math.round(fc.totals.sales).toLocaleString()}`;
-    document.getElementById("kpiAvgCheck").textContent =
-      `客単価: ¥${Math.round(state.params.avgCheck).toLocaleString()}/組 · 対象${fc.activeCount}便${fc.canceledCount ? ` (欠航${fc.canceledCount}除外)` : ""}`;
+    const primarySales = state.taxInclusive ? fc.totals.salesIncl : fc.totals.salesExcl;
+    const altSales = state.taxInclusive ? fc.totals.salesExcl : fc.totals.salesIncl;
+    const unitCheckPrimary = Math.round(state.params.avgCheck * taxMult());
+    const taxBtn = document.getElementById("taxToggleBtn");
+    if (taxBtn) taxBtn.textContent = state.taxInclusive ? "税込 (+10%)" : "税抜表示";
+
+    document.getElementById("kpiSalesLabel").textContent = state.taxInclusive
+      ? "予測売上（税込 +10%）"
+      : "予測売上（税抜）";
+    document.getElementById("kpiSales").textContent = `¥${Math.round(primarySales).toLocaleString()}`;
+    document.getElementById("kpiSalesAlt").textContent = state.taxInclusive
+      ? `税抜 ¥${Math.round(altSales).toLocaleString()} · 単価¥${unitCheckPrimary.toLocaleString()}/組`
+      : `税込 ¥${Math.round(altSales).toLocaleString()} · 単価¥${unitCheckPrimary.toLocaleString()}/組`;
+
+    const salesTierEl = document.getElementById("kpiSalesTier");
+    if (primarySales >= 2000000) {
+      salesTierEl.innerHTML = `<span class="load-pill load-high">200万超・過去最大級(〜220万圏)</span>`;
+    } else if (primarySales >= 1800000) {
+      salesTierEl.innerHTML = `<span class="load-pill load-mid">混雑日レンジ (180〜200万)</span>`;
+    } else if (primarySales >= 1600000) {
+      salesTierEl.innerHTML = `<span class="load-pill load-low">通常平均レンジ (160〜180万)</span>`;
+    } else {
+      salesTierEl.innerHTML = `<span class="load-pill load-low">穏やかレンジ (〜160万)</span>`;
+    }
+
+    // 16:00 intermediate checkpoint card
+    const cp = fc.checkpoint16;
+    const cpPrimary = state.taxInclusive ? cp.salesIncl : cp.salesExcl;
+    const cpAlt = state.taxInclusive ? cp.salesExcl : cp.salesIncl;
+    document.getElementById("kpi16Sales").textContent = `¥${Math.round(cpPrimary).toLocaleString()}`;
+    document.getElementById("kpi16SalesAlt").textContent = state.taxInclusive
+      ? `(税抜 ¥${Math.round(cpAlt).toLocaleString()})`
+      : `(税込 ¥${Math.round(cpAlt).toLocaleString()})`;
+    document.getElementById("kpi16Meta").textContent =
+      `16時時点累計: ${Math.round(cp.groups).toLocaleString()}組 / ${Math.round(cp.bowls).toLocaleString()}杯（日計の ${cp.sharePct.toFixed(0)}% · 対象${fc.activeCount}便）`;
+
+    const cpBadgeWrap = document.getElementById("kpi16BadgeWrap");
+    if (cpPrimary >= 1000000) {
+      cpBadgeWrap.innerHTML = `
+        <span class="load-pill load-high">混雑ペース（16時 100万到達圏）</span>
+        <span class="kpi-sub">目安: 100万超 → 日計190〜220万警戒</span>`;
+    } else if (cpPrimary >= 800000) {
+      cpBadgeWrap.innerHTML = `
+        <span class="load-pill load-mid">通常〜ちょい混み（16時 80万基準）</span>
+        <span class="kpi-sub">目安: 80万前後 → 日計160〜180万圏</span>`;
+    } else {
+      cpBadgeWrap.innerHTML = `
+        <span class="load-pill load-low">落ち着きペース（80万未満）</span>
+        <span class="kpi-sub">目安: 通常80万 / 混雑100万</span>`;
+    }
 
     const maxLoad = fc.maxLoadRate;
     document.getElementById("kpiMaxLoad").textContent = maxLoad.toFixed(0);
@@ -653,12 +738,13 @@
           .map((tf) => `<span class="tag">${tf.code} ${tf.dest}(${tf.time})</span>`)
           .join("")
       : `<span class="tag">該当便なし</span>`;
+    const hrSales = state.taxInclusive ? b.salesIncl : b.salesExcl;
     box.innerHTML = `
       <div>
         <strong>${hh}:00〜${hh}:59</strong>
         &nbsp;会計 <b>${Math.round(b.groups)}組</b> /
         杯数 <b>${Math.round(b.bowls)}杯</b> (${Math.round(b.bowlsMin)}〜${Math.round(b.bowlsMax)}) /
-        売上 <b>¥${Math.round(b.sales).toLocaleString()}</b> /
+        売上${state.taxInclusive ? "(税込)" : "(税抜)"} <b>¥${Math.round(hrSales).toLocaleString()}</b> /
         レジ負荷 <b>${b.loadRate.toFixed(0)}%</b>
       </div>
       <div>主な寄与便: ${flightChips}</div>
@@ -672,6 +758,7 @@
       .map((b) => {
         const loadCls =
           b.loadRate >= 85 ? "load-high" : b.loadRate >= 65 ? "load-mid" : "load-low";
+        const rowSales = state.taxInclusive ? b.salesIncl : b.salesExcl;
         return `
         <tr class="${b.hour === peakHourNum ? "peak-row" : ""}">
           <td><strong>${String(b.hour).padStart(2, "0")}:00</strong></td>
@@ -681,7 +768,7 @@
           <td>${Math.round(b.ramenVisitors).toLocaleString()}</td>
           <td><strong>${Math.round(b.groups).toLocaleString()}</strong></td>
           <td><strong>${Math.round(b.bowls).toLocaleString()}</strong> <span style="color:#7b808d;">(${Math.round(b.bowlsMin)}–${Math.round(b.bowlsMax)})</span></td>
-          <td>¥${Math.round(b.sales).toLocaleString()}</td>
+          <td>¥${Math.round(rowSales).toLocaleString()}</td>
           <td><span class="load-pill ${loadCls}">${b.loadRate.toFixed(0)}%</span></td>
           <td>${b.invariantOk ? '<span style="color:#157a3c;font-weight:800;">OK</span>' : '<span style="color:#b91c1c;font-weight:800;">NG</span>'}</td>
         </tr>`;
@@ -854,7 +941,7 @@
       { key: "storeCalib", label: "店舗校正係数 (storeCalib)", min: 0.30, max: 1.35, step: 0.01, fmt: (v) => `${v.toFixed(2)}×` },
       { key: "avgPartySize", label: "平均1組人数 (avgPartySize)", min: 1.00, max: 2.00, step: 0.02, fmt: (v) => `${v.toFixed(2)}人/組` },
       { key: "bowlsPerGroup", label: "1組あたり杯数 (bowlsPerGroup)", min: 1.00, max: 1.80, step: 0.01, fmt: (v) => `${v.toFixed(2)}杯/組` },
-      { key: "avgCheck", label: "平均会計単価 (avgCheck)", min: 1500, max: 6000, step: 50, fmt: (v) => `¥${Math.round(v).toLocaleString()}` },
+      { key: "avgCheck", label: "平均会計単価・税抜 (税込+10%自動加算)", min: 1500, max: 6000, step: 50, fmt: (v) => `税抜¥${Math.round(v).toLocaleString()} (税込¥${Math.round(v * (1 + TAX_RATE)).toLocaleString()})` },
       { key: "registerCapacity", label: "レジ1台能力 (組/時)", min: 40, max: 120, step: 5, fmt: (v) => `${Math.round(v)}組/時` },
     ];
 
@@ -958,6 +1045,12 @@
 
   function bindEvents() {
     document.getElementById("reloadBtn").addEventListener("click", () => refreshData(true));
+
+    document.getElementById("taxToggleBtn").addEventListener("click", () => {
+      state.taxInclusive = !state.taxInclusive;
+      localStorage.setItem(STORAGE_KEYS.taxInclusive, state.taxInclusive ? "1" : "0");
+      renderForecastViews();
+    });
 
     document.getElementById("historyDateSelect").addEventListener("change", (e) => {
       selectDate(e.target.value, true);

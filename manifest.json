@@ -1,0 +1,18 @@
+{
+  "name": "NRT T2 FLOW v2 — 来客・杯数予測",
+  "short_name": "NRT T2 FLOW",
+  "description": "成田空港 第2ターミナル JAPAN FOOD HALL ラーメン店向け 全自動・来客＆杯数予測Webアプリ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F7F6F2",
+  "theme_color": "#181A1F",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

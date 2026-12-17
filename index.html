@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NRT T2 FLOW v2 | 成田T2 JAPAN FOOD HALL ラーメン店 来客＆杯数予測</title>
+  <meta name="description" content="成田空港第2ターミナル国際線出発便データからJAPAN FOOD HALLラーメン店の時間帯別・日別会計組数・杯数・予測売上・レジ負荷率を自動予測するWebアプリ" />
+  <meta name="theme-color" content="#181A1F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NRT T2 FLOW" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=Noto+Sans+JP:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">T2</div>
+        <div>
+          <h1 class="brand-title">NRT T2 FLOW v2</h1>
+          <div class="brand-sub">成田第2ターミナル本館2F JAPAN FOOD HALL ラーメン店</div>
+        </div>
+      </div>
+      <div class="header-status">
+        <span id="invariantBadge" class="status-pill ok">● 物理整合性 OK</span>
+        <span class="status-pill navy">曜日倍率なし（実便・座席ベース）</span>
+        <span id="updatedAtBadge" class="status-pill num">読込中…</span>
+        <button id="reloadBtn" class="icon-btn" type="button" title="最新データを再取得">↻ 更新</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <section aria-label="対象日選択">
+      <div id="dateStrip" class="date-strip"></div>
+      <div class="date-extra-row" style="margin-top: 8px;">
+        <div id="holidayBannerWrap"></div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <label for="historyDateSelect" style="font-weight:700;">保存済み履歴(直近14日):</label>
+          <select id="historyDateSelect" class="select-compact num"></select>
+        </div>
+      </div>
+    </section>
+
+    <nav class="view-tabs" aria-label="表示切替">
+      <button class="view-tab active" data-tab="forecast" id="tabBtnForecast" type="button">予測・仕込み</button>
+      <button class="view-tab" data-tab="flights" id="tabBtnFlights" type="button">出発便一覧</button>
+      <button class="view-tab" data-tab="calibration" id="tabBtnCalibration" type="button">実測学習・校正</button>
+    </nav>
+
+    <!-- TAB 1: FORECAST -->
+    <section id="panel-forecast" class="tab-panel active">
+      <div id="dataNotice" class="alert-box" style="display:none;"></div>
+
+      <div class="kpi-grid">
+        <article class="kpi-card emphasis">
+          <div class="kpi-label">予測ラーメン杯数</div>
+          <div class="kpi-value num"><span id="kpiBowls">—</span><span class="kpi-unit">杯</span></div>
+          <div id="kpiBowlsRange" class="kpi-sub num">仕込みレンジ: —</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-label">予測会計組数（1会計＝1組）</div>
+          <div class="kpi-value num"><span id="kpiGroups">—</span><span class="kpi-unit">組</span></div>
+          <div id="kpiPeakInfo" class="kpi-sub num">ピーク: —</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-label">予測売上</div>
+          <div class="kpi-value num" id="kpiSales">—</div>
+          <div id="kpiAvgCheck" class="kpi-sub num">客単価: ¥3,589/組</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-label">最大レジ負荷率（80組/時基準）</div>
+          <div class="kpi-value num"><span id="kpiMaxLoad">—</span><span class="kpi-unit">%</span></div>
+          <div id="kpiLoadStatus" class="kpi-sub">—</div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">時間帯別 需要予測（06:00〜22:00）</h2>
+            <p class="card-desc">棒をタップして各時間帯の杯数レンジ・レジ負荷・主な出発便を確認できます</p>
+          </div>
+          <div class="segmented" role="group" aria-label="食事タイミングプロファイル">
+            <button type="button" class="seg-btn" data-profile="A" id="profA">A・早め</button>
+            <button type="button" class="seg-btn active" data-profile="B" id="profB">B・通常(推奨)</button>
+            <button type="button" class="seg-btn" data-profile="C" id="profC">C・遅め</button>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <svg id="hourlyChart" class="chart-svg" viewBox="0 0 760 270" role="img" aria-label="時間帯別 会計組数・ラーメン杯数グラフ"></svg>
+        </div>
+        <div class="chart-legend">
+          <span><i class="legend-dot" style="background:#c85a17;"></i>予測杯数</span>
+          <span><i class="legend-dot" style="background:#1d3a5f;"></i>予測会計組数</span>
+          <span><i class="legend-dot" style="background:#b91c1c;"></i>レジ1台上限ライン (80組/時)</span>
+        </div>
+        <div id="hourInspector" class="hour-inspector num"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">日計 物理整合性ファネル</h2>
+            <p class="card-desc">総供給座席数 ≥ 推定搭乗者数 ≥ フードホール来訪 ≥ 自店来店 ≥ 会計組数（全時間帯・日計で厳守）</p>
+          </div>
+          <span id="funnelCheckPill" class="status-pill ok">● 物理不変条件 100% 適合</span>
+        </div>
+        <div id="funnelList" class="funnel-list num"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">時間帯別 詳細テーブル（仕込み・シフト計画用）</h2>
+            <p class="card-desc">06:00〜22:00の1時間刻み予測。赤表示はレジ負荷85%以上（2台体制・応援推奨）</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>時間帯</th>
+                <th>供給座席</th>
+                <th>推定搭乗</th>
+                <th>FH来訪</th>
+                <th>自店来店</th>
+                <th>会計組数</th>
+                <th>予測杯数 (レンジ)</th>
+                <th>予測売上</th>
+                <th>レジ負荷率</th>
+                <th>整合</th>
+              </tr>
+            </thead>
+            <tbody id="hourlyTableBody" class="num"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 2: FLIGHTS -->
+    <section id="panel-flights" class="tab-panel">
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">第2ターミナル 国際線出発便一覧</h2>
+            <p id="flightsSummaryText" class="card-desc">到着便・国内線・T1/T3便は購入エリア外のため完全除外</p>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <input id="flightSearchInput" class="filter-input" type="search" placeholder="便名・航空会社・目的地で検索 (例: JL, 香港, TPE)..." />
+          <select id="regionFilter" class="select-compact">
+            <option value="ALL">すべての地域</option>
+            <option value="中国圏">中国圏</option>
+            <option value="韓国">韓国</option>
+            <option value="東南アジア">東南アジア</option>
+            <option value="北米">北米</option>
+            <option value="オセアニア">オセアニア</option>
+            <option value="欧州">欧州</option>
+            <option value="その他国際">その他国際</option>
+          </select>
+          <select id="gateFilter" class="select-compact">
+            <option value="ALL">全ゲート</option>
+            <option value="MAIN">本館 (61–75 / 1.15×)</option>
+            <option value="SAT">サテライト (81–99 / 0.78×)</option>
+            <option value="LCC">LCCのみ (1.25×)</option>
+            <option value="DELAY">遅延あり</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>出発時刻</th>
+                <th>便名 / 航空会社</th>
+                <th>目的地 (地域)</th>
+                <th>ゲート</th>
+                <th>機材 / 座席</th>
+                <th>属性・係数</th>
+                <th>推定搭乗</th>
+                <th>予測寄与(組)</th>
+              </tr>
+            </thead>
+            <tbody id="flightsTableBody" class="num"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 3: CALIBRATION -->
+    <section id="panel-calibration" class="tab-panel">
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">実測レジデータによる自動学習（閉ループ校正）</h2>
+            <p class="card-desc">実測の会計組数を登録すると、物理上限（0.65×〜1.35×）の範囲内で店舗校正係数 <code>storeCalib</code> と誤差（WAPE）を自動算出します</p>
+          </div>
+          <span id="calibStatusPill" class="status-pill navy num">storeCalib: 1.00×</span>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="actualDate">対象日</label>
+            <input id="actualDate" type="date" />
+          </div>
+          <div class="field">
+            <label for="actualGroups">実測 会計組数 (組)</label>
+            <input id="actualGroups" type="number" min="1" max="3000" step="1" placeholder="例: 516" />
+          </div>
+          <div class="field">
+            <label for="actualBowls">実測 ラーメン杯数 (任意)</label>
+            <input id="actualBowls" type="number" min="1" max="5000" step="1" placeholder="例: 645" />
+          </div>
+          <div class="field">
+            <label for="actualAvgCheck">実測 平均会計単価 ¥ (任意)</label>
+            <input id="actualAvgCheck" type="number" min="500" max="20000" step="1" placeholder="例: 3589" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="saveActualBtn" type="button" class="btn-primary">実測データを保存＆校正計算</button>
+          <button id="applyCalibBtn" type="button" class="btn-secondary">推奨 storeCalib を適用</button>
+          <button id="resetCalibBtn" type="button" class="btn-secondary">storeCalib を 1.00× に戻す</button>
+        </div>
+
+        <div id="calibSummaryBox" class="alert-box" style="margin-top:12px;"></div>
+
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead>
+              <tr>
+                <th>日付</th>
+                <th>区分</th>
+                <th>実測組数</th>
+                <th>モデル予測</th>
+                <th>誤差 / 比率</th>
+                <th>メモ・特徴</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="actualsTableBody" class="num"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">予測モデル パラメータ設定</h2>
+            <p class="card-desc">曜日倍率は廃止済み。すべての係数は物理不変条件の範囲内に安全クランプされます</p>
+          </div>
+          <button id="resetParamsBtn" type="button" class="btn-secondary">初期値に戻す</button>
+        </div>
+        <div class="form-grid" id="paramSliders"></div>
+      </article>
+    </section>
+
+    <footer class="footer-note">
+      NRT T2 FLOW v2 · GitHub Actions 自動更新（05:30 / 09:30 / 13:30 / 17:30 JST）· 維持費0円
+    </footer>
+  </main>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

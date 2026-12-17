@@ -1,0 +1,52 @@
+name: Update NRT T2 Flights
+
+on:
+  schedule:
+    # 05:30 / 09:30 / 13:30 / 17:30 JST (UTC+9)
+    - cron: "30 20,0,4,8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-flights
+  cancel-in-progress: false
+
+jobs:
+  scrape-and-commit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Playwright and Chromium
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Fetch Narita T2 international departures
+        env:
+          AIRLABS_API_KEY: ${{ secrets.AIRLABS_API_KEY }}
+          AERODATABOX_API_KEY: ${{ secrets.AERODATABOX_API_KEY }}
+        run: python scripts/fetch_nrt_t2.py
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/flights_by_date.json
+          if git diff --cached --quiet; then
+            echo "No changes to flights_by_date.json"
+          else
+            git commit -m "chore(data): update NRT T2 flights ($(TZ=Asia/Tokyo date +'%Y-%m-%d %H:%M JST'))"
+            git push
+          fi

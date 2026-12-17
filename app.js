@@ -303,7 +303,7 @@
     const safePartySize = Math.max(1.0, Number(params.avgPartySize || 1.28));
 
     const hours = {};
-    for (let h = 6; h <= 22; h++) {
+    for (let h = 7; h <= 21; h++) {
       hours[h] = {
         hour: h,
         seats: 0,
@@ -379,17 +379,16 @@
       let fRamen = 0;
       let fGroups = 0;
 
-      // Distribute across operating hours (07:30–21:30 L.O.)
+      // Distribute strictly across operating hours (07:30–21:30, 365 days)
       for (const k of kernel) {
         const mealMin = effectiveDepMin - k.offsetMin;
         const mealHour = Math.floor(mealMin / 60);
-        if (mealHour < 6 || mealHour > 22) continue;
+        if (mealHour < 7 || mealHour > 21) continue;
         const appetite = HOUR_APPETITE[mealHour] ?? 0;
         const wSeats = seats * k.w;
         const wPax = pax * k.w;
         const bucket = hours[mealHour];
 
-        // Even during closed hours (06:00, 22:00), keep seats/pax visible while appetite=0 yields 0 visits
         const effCapture = clamp(baseFhCapture * appetite, 0, 0.58);
         const wFh = Math.min(wPax, wPax * effCapture);
         const wRamen = Math.min(wFh, wFh * ramenShare);
@@ -458,7 +457,7 @@
     let cp16Bowls = 0;
     let cp16SalesExcl = 0;
 
-    for (let h = 6; h <= 22; h++) {
+    for (let h = 7; h <= 21; h++) {
       const b = hours[h];
       b.bowls = b.groups * bowlsPerGroup;
       b.bowlsMin = b.groups * minBpg;
@@ -804,8 +803,9 @@
       }
 
       // X-axis label
+      const xLbl = b.hour === 7 ? "7:30" : b.hour === 21 ? "21:00" : String(b.hour).padStart(2, "0");
       parts.push(
-        `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="11" font-weight="${isSelected ? "800" : "600"}" fill="${isSelected ? "#c85a17" : "#535865"}">${String(b.hour).padStart(2, "0")}</text>`
+        `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="11" font-weight="${isSelected ? "800" : "600"}" fill="${isSelected ? "#c85a17" : "#535865"}">${xLbl}</text>`
       );
 
       // Clickable hit target
@@ -826,6 +826,13 @@
     renderHourInspector(fc);
   }
 
+  function formatHourRange(h) {
+    if (h === 7) return "07:30〜07:59";
+    if (h === 21) return "21:00〜21:30";
+    const hh = String(h).padStart(2, "0");
+    return `${hh}:00〜${hh}:59`;
+  }
+
   function renderHourInspector(fc) {
     const box = document.getElementById("hourInspector");
     const b = fc.hourly.find((x) => x.hour === state.selectedHour) || fc.peakHour;
@@ -833,7 +840,6 @@
       box.textContent = "時間帯データがありません";
       return;
     }
-    const hh = String(b.hour).padStart(2, "0");
     const flightChips = b.topFlights.length
       ? b.topFlights
           .map((tf) => `<span class="tag">${tf.code} ${tf.dest}(${tf.time})</span>`)
@@ -842,7 +848,7 @@
     const hrSales = state.taxInclusive ? b.salesIncl : b.salesExcl;
     box.innerHTML = `
       <div>
-        <strong>${hh}:00〜${hh}:59</strong>
+        <strong>${formatHourRange(b.hour)}</strong>
         &nbsp;会計 <b>${Math.round(b.groups)}組</b> /
         杯数 <b>${Math.round(b.bowls)}杯</b> (${Math.round(b.bowlsMin)}〜${Math.round(b.bowlsMax)}) /
         売上${state.taxInclusive ? "(税込)" : "(税抜)"} <b>¥${Math.round(hrSales).toLocaleString()}</b> /
@@ -860,9 +866,10 @@
         const loadCls =
           b.loadRate >= 85 ? "load-high" : b.loadRate >= 65 ? "load-mid" : "load-low";
         const rowSales = state.taxInclusive ? b.salesIncl : b.salesExcl;
+        const rowLbl = b.hour === 7 ? "07:30〜" : b.hour === 21 ? "21:00–21:30" : `${String(b.hour).padStart(2, "0")}:00`;
         return `
         <tr class="${b.hour === peakHourNum ? "peak-row" : ""}">
-          <td><strong>${String(b.hour).padStart(2, "0")}:00</strong></td>
+          <td><strong>${rowLbl}</strong></td>
           <td>${Math.round(b.seats).toLocaleString()}</td>
           <td>${Math.round(b.pax).toLocaleString()}</td>
           <td>${Math.round(b.fhVisitors).toLocaleString()}</td>

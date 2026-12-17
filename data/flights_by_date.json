@@ -3,7 +3,7 @@
     "app": "NRT T2 FLOW v2",
     "terminal": "T2",
     "scope": "international-departures",
-    "updatedAt": "2026-12-18T02:48:37+09:00",
+    "updatedAt": "2026-12-18T02:54:53+09:00",
     "todayJst": "2026-12-18",
     "targetDates": [
       "2026-12-17",
@@ -22,7 +22,7 @@
     "2026-12-17": {
       "date": "2026-12-17",
       "source": "narita-official",
-      "fetchedAt": "2026-12-18T02:48:37+09:00",
+      "fetchedAt": "2026-12-18T02:54:53+09:00",
       "flightCount": 95,
       "totalSeats": 22459,
       "flights": [
@@ -1741,7 +1741,7 @@
     "2026-12-18": {
       "date": "2026-12-18",
       "source": "narita-official",
-      "fetchedAt": "2026-12-18T02:48:37+09:00",
+      "fetchedAt": "2026-12-18T02:54:53+09:00",
       "flightCount": 96,
       "totalSeats": 22381,
       "flights": [
@@ -3478,7 +3478,7 @@
     "2026-12-19": {
       "date": "2026-12-19",
       "source": "narita-official",
-      "fetchedAt": "2026-12-18T02:48:37+09:00",
+      "fetchedAt": "2026-12-18T02:54:53+09:00",
       "flightCount": 101,
       "totalSeats": 23849,
       "flights": [
@@ -5305,7 +5305,7 @@
     "2026-12-20": {
       "date": "2026-12-20",
       "source": "narita-official",
-      "fetchedAt": "2026-12-18T02:48:37+09:00",
+      "fetchedAt": "2026-12-18T02:54:53+09:00",
       "flightCount": 95,
       "totalSeats": 22372,
       "flights": [

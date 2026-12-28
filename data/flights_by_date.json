@@ -3,7 +3,7 @@
     "app": "NRT T2 FLOW v2",
     "terminal": "T2",
     "scope": "international-departures",
-    "updatedAt": "2026-12-28T00:35:41+09:00",
+    "updatedAt": "2026-12-28T09:10:49+09:00",
     "todayJst": "2026-12-28",
     "targetDates": [
       "2026-12-27",
@@ -7412,119 +7412,11 @@
     "2026-12-27": {
       "date": "2026-12-27",
       "source": "narita-official",
-      "fetchedAt": "2026-12-28T00:35:41+09:00",
-      "flightCount": 96,
-      "totalSeats": 22133,
-      "gateCoverage": 0.99,
+      "fetchedAt": "2026-12-28T09:10:49+09:00",
+      "flightCount": 90,
+      "totalSeats": 20848,
+      "gateCoverage": 0.989,
       "flights": [
-        {
-          "id": "2026-12-27_UO857_0815",
-          "time": "08:15",
-          "code": "UO857",
-          "airline": "香港エクスプレス",
-          "airlineCode": "UO",
-          "dest": "香港",
-          "destCode": "HKG",
-          "region": "中国圏",
-          "middleEast": false,
-          "gate": 91,
-          "aircraft": "A320",
-          "seats": 180,
-          "lcc": true,
-          "delay": 10,
-          "canceled": false,
-          "status": "出発済み"
-        },
-        {
-          "id": "2026-12-27_CX509_0850",
-          "time": "08:50",
-          "code": "CX509",
-          "airline": "キャセイ パシフィック",
-          "airlineCode": "CX",
-          "dest": "香港",
-          "destCode": "HKG",
-          "region": "中国圏",
-          "middleEast": false,
-          "gate": 72,
-          "aircraft": "A350",
-          "seats": 310,
-          "lcc": false,
-          "delay": 0,
-          "canceled": false,
-          "status": "出発済み"
-        },
-        {
-          "id": "2026-12-27_5J5063_0855",
-          "time": "08:55",
-          "code": "5J5063",
-          "airline": "セブパシフィック航空",
-          "airlineCode": "5J",
-          "dest": "セブ",
-          "destCode": "CEB",
-          "region": "東南アジア",
-          "middleEast": false,
-          "gate": 92,
-          "aircraft": "A321",
-          "seats": 210,
-          "lcc": true,
-          "delay": 0,
-          "canceled": false,
-          "status": "出発済み"
-        },
-        {
-          "id": "2026-12-27_TW248_0855",
-          "time": "08:55",
-          "code": "TW248",
-          "airline": "トリニティ航空",
-          "airlineCode": "TW",
-          "dest": "ソウル（仁川）",
-          "destCode": "ICN",
-          "region": "韓国",
-          "middleEast": false,
-          "gate": 84,
-          "aircraft": "B737",
-          "seats": 165,
-          "lcc": true,
-          "delay": 0,
-          "canceled": false,
-          "status": "出発済み"
-        },
-        {
-          "id": "2026-12-27_VJ823_0855",
-          "time": "08:55",
-          "code": "VJ823",
-          "airline": "ベトジェットエア",
-          "airlineCode": "VJ",
-          "dest": "ホーチミン",
-          "destCode": "SGN",
-          "region": "東南アジア",
-          "middleEast": false,
-          "gate": 81,
-          "aircraft": "A321",
-          "seats": 210,
-          "lcc": true,
-          "delay": 1,
-          "canceled": false,
-          "status": "出発済み"
-        },
-        {
-          "id": "2026-12-27_VZ831_0855",
-          "time": "08:55",
-          "code": "VZ831",
-          "airline": "タイベトジェットエア",
-          "airlineCode": "VZ",
-          "dest": "バンコク (スワンナプーム)",
-          "destCode": "BKK",
-          "region": "東南アジア",
-          "middleEast": false,
-          "gate": 86,
-          "aircraft": "A321",
-          "seats": 210,
-          "lcc": true,
-          "delay": 8,
-          "canceled": false,
-          "status": "出発済み"
-        },
         {
           "id": "2026-12-27_XJ601_0915",
           "time": "09:15",
@@ -9150,83 +9042,11 @@
     "2026-12-28": {
       "date": "2026-12-28",
       "source": "narita-official",
-      "fetchedAt": "2026-12-28T00:35:41+09:00",
-      "flightCount": 101,
-      "totalSeats": 23961,
-      "gateCoverage": 0.614,
+      "fetchedAt": "2026-12-28T09:10:49+09:00",
+      "flightCount": 97,
+      "totalSeats": 23096,
+      "gateCoverage": 0.856,
       "flights": [
-        {
-          "id": "2026-12-28_UO857_0815",
-          "time": "08:15",
-          "code": "UO857",
-          "airline": "香港エクスプレス",
-          "airlineCode": "UO",
-          "dest": "香港",
-          "destCode": "HKG",
-          "region": "中国圏",
-          "middleEast": false,
-          "gate": null,
-          "aircraft": "A320",
-          "seats": 180,
-          "lcc": true,
-          "delay": 0,
-          "canceled": false,
-          "status": "共同運航便"
-        },
-        {
-          "id": "2026-12-28_CX509_0850",
-          "time": "08:50",
-          "code": "CX509",
-          "airline": "キャセイ パシフィック",
-          "airlineCode": "CX",
-          "dest": "香港",
-          "destCode": "HKG",
-          "region": "中国圏",
-          "middleEast": false,
-          "gate": 73,
-          "aircraft": "A350",
-          "seats": 310,
-          "lcc": false,
-          "delay": 0,
-          "canceled": false,
-          "status": "共同運航便"
-        },
-        {
-          "id": "2026-12-28_5J5063_0855",
-          "time": "08:55",
-          "code": "5J5063",
-          "airline": "セブパシフィック航空",
-          "airlineCode": "5J",
-          "dest": "セブ",
-          "destCode": "CEB",
-          "region": "東南アジア",
-          "middleEast": false,
-          "gate": null,
-          "aircraft": "A321",
-          "seats": 210,
-          "lcc": true,
-          "delay": 0,
-          "canceled": false,
-          "status": "定刻"
-        },
-        {
-          "id": "2026-12-28_TW248_0855",
-          "time": "08:55",
-          "code": "TW248",
-          "airline": "トリニティ航空",
-          "airlineCode": "TW",
-          "dest": "ソウル（仁川）",
-          "destCode": "ICN",
-          "region": "韓国",
-          "middleEast": false,
-          "gate": null,
-          "aircraft": "B737",
-          "seats": 165,
-          "lcc": true,
-          "delay": 0,
-          "canceled": false,
-          "status": "定刻"
-        },
         {
           "id": "2026-12-28_VJ823_0855",
           "time": "08:55",
@@ -9241,9 +9061,9 @@
           "aircraft": "A321",
           "seats": 210,
           "lcc": true,
-          "delay": 0,
+          "delay": 55,
           "canceled": false,
-          "status": "定刻"
+          "status": "時刻変更あり"
         },
         {
           "id": "2026-12-28_VZ831_0855",
@@ -9255,13 +9075,13 @@
           "destCode": "BKK",
           "region": "東南アジア",
           "middleEast": false,
-          "gate": null,
+          "gate": 86,
           "aircraft": "A321",
           "seats": 210,
           "lcc": true,
-          "delay": 0,
+          "delay": 85,
           "canceled": false,
-          "status": "定刻"
+          "status": "時刻変更あり"
         },
         {
           "id": "2026-12-28_XJ601_0915",
@@ -9273,13 +9093,13 @@
           "destCode": "DMK",
           "region": "東南アジア",
           "middleEast": false,
-          "gate": null,
+          "gate": 66,
           "aircraft": "A330",
           "seats": 290,
           "lcc": true,
           "delay": 0,
           "canceled": false,
-          "status": "定刻"
+          "status": "最終案内"
         },
         {
           "id": "2026-12-28_CI107_0920",
@@ -9297,7 +9117,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "出国手続中"
         },
         {
           "id": "2026-12-28_PR431_0920",
@@ -9315,7 +9135,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "出国手続中"
         },
         {
           "id": "2026-12-28_QF50_0920",
@@ -9333,7 +9153,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "定刻"
+          "status": "搭乗中"
         },
         {
           "id": "2026-12-28_VJ933_0930",
@@ -9351,7 +9171,7 @@
           "lcc": true,
           "delay": 0,
           "canceled": false,
-          "status": "定刻"
+          "status": "最終案内"
         },
         {
           "id": "2026-12-28_JL873_0935",
@@ -9369,7 +9189,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "定刻"
         },
         {
           "id": "2026-12-28_MH89_0945",
@@ -9387,7 +9207,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "出国手続中"
         },
         {
           "id": "2026-12-28_JL941_1000",
@@ -9405,7 +9225,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "定刻"
         },
         {
           "id": "2026-12-28_OD873_1025",
@@ -9417,13 +9237,13 @@
           "destCode": "KUL",
           "region": "東南アジア",
           "middleEast": false,
-          "gate": null,
+          "gate": 85,
           "aircraft": "B737",
           "seats": 165,
           "lcc": true,
           "delay": 0,
           "canceled": false,
-          "status": "定刻"
+          "status": "出国手続中"
         },
         {
           "id": "2026-12-28_JL407_1040",
@@ -9441,7 +9261,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "定刻"
         },
         {
           "id": "2026-12-28_JL56_1045",
@@ -9459,7 +9279,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "定刻"
         },
         {
           "id": "2026-12-28_JL725_1045",
@@ -9477,7 +9297,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "定刻"
         },
         {
           "id": "2026-12-28_MU272_1055",
@@ -9495,7 +9315,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "出国手続中"
         },
         {
           "id": "2026-12-28_RA434_1105",
@@ -9507,13 +9327,13 @@
           "destCode": "KTM",
           "region": "その他国際",
           "middleEast": false,
-          "gate": null,
+          "gate": 75,
           "aircraft": "A320",
           "seats": 180,
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "定刻"
+          "status": "搭乗手続中"
         },
         {
           "id": "2026-12-28_XJ603_1110",
@@ -9543,7 +9363,7 @@
           "destCode": "CRK",
           "region": "東南アジア",
           "middleEast": false,
-          "gate": null,
+          "gate": 92,
           "aircraft": "A321",
           "seats": 210,
           "lcc": true,
@@ -9567,7 +9387,7 @@
           "lcc": true,
           "delay": 0,
           "canceled": false,
-          "status": "定刻"
+          "status": "搭乗手続中"
         },
         {
           "id": "2026-12-28_JL723_1130",
@@ -9585,7 +9405,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "搭乗手続中"
         },
         {
           "id": "2026-12-28_TW242_1155",
@@ -9597,7 +9417,7 @@
           "destCode": "ICN",
           "region": "韓国",
           "middleEast": false,
-          "gate": null,
+          "gate": 93,
           "aircraft": "B737",
           "seats": 165,
           "lcc": true,
@@ -9615,7 +9435,7 @@
           "destCode": "ICN",
           "region": "韓国",
           "middleEast": false,
-          "gate": null,
+          "gate": 88,
           "aircraft": "B787-9",
           "seats": 239,
           "lcc": true,
@@ -9633,7 +9453,7 @@
           "destCode": "MNL",
           "region": "東南アジア",
           "middleEast": false,
-          "gate": null,
+          "gate": 91,
           "aircraft": "A321",
           "seats": 210,
           "lcc": true,
@@ -9669,7 +9489,7 @@
           "destCode": "PVG",
           "region": "中国圏",
           "middleEast": false,
-          "gate": null,
+          "gate": 61,
           "aircraft": "A321",
           "seats": 210,
           "lcc": false,
@@ -9705,7 +9525,7 @@
           "destCode": "ICN",
           "region": "韓国",
           "middleEast": false,
-          "gate": null,
+          "gate": 63,
           "aircraft": "B737",
           "seats": 165,
           "lcc": false,
@@ -9741,7 +9561,7 @@
           "destCode": "DMK",
           "region": "東南アジア",
           "middleEast": false,
-          "gate": null,
+          "gate": 67,
           "aircraft": "A320",
           "seats": 180,
           "lcc": true,
@@ -9795,7 +9615,7 @@
           "destCode": "ICN",
           "region": "韓国",
           "middleEast": false,
-          "gate": null,
+          "gate": 95,
           "aircraft": "B737",
           "seats": 165,
           "lcc": true,
@@ -9831,7 +9651,7 @@
           "destCode": "TAE",
           "region": "韓国",
           "middleEast": false,
-          "gate": null,
+          "gate": 97,
           "aircraft": "B737",
           "seats": 165,
           "lcc": true,
@@ -9849,7 +9669,7 @@
           "destCode": "HKG",
           "region": "中国圏",
           "middleEast": false,
-          "gate": null,
+          "gate": 64,
           "aircraft": "A350",
           "seats": 310,
           "lcc": false,
@@ -9939,7 +9759,7 @@
           "destCode": "ICN",
           "region": "韓国",
           "middleEast": false,
-          "gate": null,
+          "gate": 66,
           "aircraft": "B737",
           "seats": 165,
           "lcc": false,
@@ -10011,7 +9831,7 @@
           "destCode": "HKG",
           "region": "中国圏",
           "middleEast": false,
-          "gate": null,
+          "gate": 75,
           "aircraft": "A350",
           "seats": 310,
           "lcc": false,
@@ -10083,7 +9903,7 @@
           "destCode": "HKG",
           "region": "中国圏",
           "middleEast": false,
-          "gate": null,
+          "gate": 62,
           "aircraft": "A350",
           "seats": 310,
           "lcc": false,
@@ -10125,7 +9945,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "時刻変更あり"
         },
         {
           "id": "2026-12-28_UO871_1655",
@@ -10161,7 +9981,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "定刻"
         },
         {
           "id": "2026-12-28_JL66_1705",
@@ -10179,7 +9999,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "搭乗手続中"
         },
         {
           "id": "2026-12-28_AS124_1725",
@@ -10233,7 +10053,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "搭乗手続中"
         },
         {
           "id": "2026-12-28_JL773_1740",
@@ -10251,7 +10071,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "定刻"
         },
         {
           "id": "2026-12-28_CI105_1745",
@@ -10287,7 +10107,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "定刻"
         },
         {
           "id": "2026-12-28_JL745_1800",
@@ -10305,7 +10125,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "搭乗手続中"
         },
         {
           "id": "2026-12-28_JL751_1800",
@@ -10323,7 +10143,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "搭乗手続中"
         },
         {
           "id": "2026-12-28_JL809_1805",
@@ -10341,7 +10161,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "搭乗手続中"
         },
         {
           "id": "2026-12-28_VJ935_1805",
@@ -10371,7 +10191,7 @@
           "destCode": "HKG",
           "region": "中国圏",
           "middleEast": false,
-          "gate": null,
+          "gate": 81,
           "aircraft": "A350",
           "seats": 310,
           "lcc": false,
@@ -10395,7 +10215,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "搭乗手続中"
         },
         {
           "id": "2026-12-28_JL711_1810",
@@ -10413,7 +10233,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "搭乗手続中"
         },
         {
           "id": "2026-12-28_JL707_1815",
@@ -10431,7 +10251,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "搭乗手続中"
         },
         {
           "id": "2026-12-28_CI127_1825",
@@ -10485,7 +10305,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "定刻"
         },
         {
           "id": "2026-12-28_TN87_1825",
@@ -10521,7 +10341,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "搭乗手続中"
         },
         {
           "id": "2026-12-28_JL735_1830",
@@ -10539,7 +10359,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "搭乗手続中"
         },
         {
           "id": "2026-12-28_VZ833_1830",
@@ -10575,7 +10395,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "定刻"
         },
         {
           "id": "2026-12-28_TW246_1855",
@@ -10587,7 +10407,7 @@
           "destCode": "ICN",
           "region": "韓国",
           "middleEast": false,
-          "gate": null,
+          "gate": 86,
           "aircraft": "B737",
           "seats": 165,
           "lcc": true,
@@ -10647,7 +10467,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "定刻"
         },
         {
           "id": "2026-12-28_QF80_1920",
@@ -10773,7 +10593,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "搭乗手続中"
         },
         {
           "id": "2026-12-28_UO693_2055",
@@ -10827,7 +10647,7 @@
           "lcc": false,
           "delay": 0,
           "canceled": false,
-          "status": "共同運航便"
+          "status": "搭乗手続中"
         },
         {
           "id": "2026-12-28_EK321_2130",
@@ -10857,7 +10677,7 @@
           "destCode": "HKG",
           "region": "中国圏",
           "middleEast": false,
-          "gate": null,
+          "gate": 71,
           "aircraft": "A350",
           "seats": 310,
           "lcc": false,
@@ -10893,7 +10713,7 @@
           "destCode": "ICN",
           "region": "韓国",
           "middleEast": false,
-          "gate": null,
+          "gate": 96,
           "aircraft": "B737",
           "seats": 165,
           "lcc": true,
@@ -10947,7 +10767,7 @@
           "destCode": "MAD",
           "region": "欧州",
           "middleEast": false,
-          "gate": null,
+          "gate": 95,
           "aircraft": "B787-9",
           "seats": 239,
           "lcc": false,
@@ -10978,119 +10798,11 @@
     "2026-12-29": {
       "date": "2026-12-29",
       "source": "narita-official",
-      "fetchedAt": "2026-12-28T00:35:41+09:00",
-      "flightCount": 99,
-      "totalSeats": 23267,
+      "fetchedAt": "2026-12-28T09:10:49+09:00",
+      "flightCount": 93,
+      "totalSeats": 21982,
       "gateCoverage": 0.0,
       "flights": [
-        {
-          "id": "2026-12-29_UO857_0815",
-          "time": "08:15",
-          "code": "UO857",
-          "airline": "香港エクスプレス",
-          "airlineCode": "UO",
-          "dest": "香港",
-          "destCode": "HKG",
-          "region": "中国圏",
-          "middleEast": false,
-          "gate": null,
-          "aircraft": "A320",
-          "seats": 180,
-          "lcc": true,
-          "delay": 0,
-          "canceled": false,
-          "status": "定刻"
-        },
-        {
-          "id": "2026-12-29_CX509_0850",
-          "time": "08:50",
-          "code": "CX509",
-          "airline": "キャセイ パシフィック",
-          "airlineCode": "CX",
-          "dest": "香港",
-          "destCode": "HKG",
-          "region": "中国圏",
-          "middleEast": false,
-          "gate": null,
-          "aircraft": "A350",
-          "seats": 310,
-          "lcc": false,
-          "delay": 0,
-          "canceled": false,
-          "status": "定刻"
-        },
-        {
-          "id": "2026-12-29_5J5063_0855",
-          "time": "08:55",
-          "code": "5J5063",
-          "airline": "セブパシフィック航空",
-          "airlineCode": "5J",
-          "dest": "セブ",
-          "destCode": "CEB",
-          "region": "東南アジア",
-          "middleEast": false,
-          "gate": null,
-          "aircraft": "A321",
-          "seats": 210,
-          "lcc": true,
-          "delay": 0,
-          "canceled": false,
-          "status": "定刻"
-        },
-        {
-          "id": "2026-12-29_TW248_0855",
-          "time": "08:55",
-          "code": "TW248",
-          "airline": "トリニティ航空",
-          "airlineCode": "TW",
-          "dest": "ソウル（仁川）",
-          "destCode": "ICN",
-          "region": "韓国",
-          "middleEast": false,
-          "gate": null,
-          "aircraft": "B737",
-          "seats": 165,
-          "lcc": true,
-          "delay": 0,
-          "canceled": false,
-          "status": "定刻"
-        },
-        {
-          "id": "2026-12-29_VJ823_0855",
-          "time": "08:55",
-          "code": "VJ823",
-          "airline": "ベトジェットエア",
-          "airlineCode": "VJ",
-          "dest": "ホーチミン",
-          "destCode": "SGN",
-          "region": "東南アジア",
-          "middleEast": false,
-          "gate": null,
-          "aircraft": "A321",
-          "seats": 210,
-          "lcc": true,
-          "delay": 0,
-          "canceled": false,
-          "status": "定刻"
-        },
-        {
-          "id": "2026-12-29_VZ831_0855",
-          "time": "08:55",
-          "code": "VZ831",
-          "airline": "タイベトジェットエア",
-          "airlineCode": "VZ",
-          "dest": "バンコク (スワンナプーム)",
-          "destCode": "BKK",
-          "region": "東南アジア",
-          "middleEast": false,
-          "gate": null,
-          "aircraft": "A321",
-          "seats": 210,
-          "lcc": true,
-          "delay": 0,
-          "canceled": false,
-          "status": "定刻"
-        },
         {
           "id": "2026-12-29_XJ601_0915",
           "time": "09:15",
@@ -12770,119 +12482,11 @@
     "2026-12-30": {
       "date": "2026-12-30",
       "source": "narita-official",
-      "fetchedAt": "2026-12-28T00:35:41+09:00",
-      "flightCount": 98,
-      "totalSeats": 23033,
+      "fetchedAt": "2026-12-28T09:10:49+09:00",
+      "flightCount": 92,
+      "totalSeats": 21748,
       "gateCoverage": 0.0,
       "flights": [
-        {
-          "id": "2026-12-30_UO857_0815",
-          "time": "08:15",
-          "code": "UO857",
-          "airline": "香港エクスプレス",
-          "airlineCode": "UO",
-          "dest": "香港",
-          "destCode": "HKG",
-          "region": "中国圏",
-          "middleEast": false,
-          "gate": null,
-          "aircraft": "A320",
-          "seats": 180,
-          "lcc": true,
-          "delay": 0,
-          "canceled": false,
-          "status": "定刻"
-        },
-        {
-          "id": "2026-12-30_CX509_0850",
-          "time": "08:50",
-          "code": "CX509",
-          "airline": "キャセイ パシフィック",
-          "airlineCode": "CX",
-          "dest": "香港",
-          "destCode": "HKG",
-          "region": "中国圏",
-          "middleEast": false,
-          "gate": null,
-          "aircraft": "A350",
-          "seats": 310,
-          "lcc": false,
-          "delay": 0,
-          "canceled": false,
-          "status": "定刻"
-        },
-        {
-          "id": "2026-12-30_5J5063_0855",
-          "time": "08:55",
-          "code": "5J5063",
-          "airline": "セブパシフィック航空",
-          "airlineCode": "5J",
-          "dest": "セブ",
-          "destCode": "CEB",
-          "region": "東南アジア",
-          "middleEast": false,
-          "gate": null,
-          "aircraft": "A321",
-          "seats": 210,
-          "lcc": true,
-          "delay": 0,
-          "canceled": false,
-          "status": "定刻"
-        },
-        {
-          "id": "2026-12-30_TW248_0855",
-          "time": "08:55",
-          "code": "TW248",
-          "airline": "トリニティ航空",
-          "airlineCode": "TW",
-          "dest": "ソウル（仁川）",
-          "destCode": "ICN",
-          "region": "韓国",
-          "middleEast": false,
-          "gate": null,
-          "aircraft": "B737",
-          "seats": 165,
-          "lcc": true,
-          "delay": 0,
-          "canceled": false,
-          "status": "定刻"
-        },
-        {
-          "id": "2026-12-30_VJ823_0855",
-          "time": "08:55",
-          "code": "VJ823",
-          "airline": "ベトジェットエア",
-          "airlineCode": "VJ",
-          "dest": "ホーチミン",
-          "destCode": "SGN",
-          "region": "東南アジア",
-          "middleEast": false,
-          "gate": null,
-          "aircraft": "A321",
-          "seats": 210,
-          "lcc": true,
-          "delay": 0,
-          "canceled": false,
-          "status": "定刻"
-        },
-        {
-          "id": "2026-12-30_VZ831_0855",
-          "time": "08:55",
-          "code": "VZ831",
-          "airline": "タイベトジェットエア",
-          "airlineCode": "VZ",
-          "dest": "バンコク (スワンナプーム)",
-          "destCode": "BKK",
-          "region": "東南アジア",
-          "middleEast": false,
-          "gate": null,
-          "aircraft": "A321",
-          "seats": 210,
-          "lcc": true,
-          "delay": 0,
-          "canceled": false,
-          "status": "定刻"
-        },
         {
           "id": "2026-12-30_XJ601_0915",
           "time": "09:15",

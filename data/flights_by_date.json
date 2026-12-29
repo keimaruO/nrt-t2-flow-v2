@@ -3,7 +3,7 @@
     "app": "NRT T2 FLOW v2",
     "terminal": "T2",
     "scope": "international-departures",
-    "updatedAt": "2026-12-29T12:10:51+09:00",
+    "updatedAt": "2026-12-29T21:58:28+09:00",
     "todayJst": "2026-12-29",
     "targetDates": [
       "2026-12-28",
@@ -12,10 +12,10 @@
       "2026-12-31"
     ],
     "dateSources": {
-      "2026-12-28": "narita-official",
-      "2026-12-29": "narita-official",
-      "2026-12-30": "narita-official",
-      "2026-12-31": "narita-official"
+      "2026-12-28": "cached",
+      "2026-12-29": "cached",
+      "2026-12-30": "cached",
+      "2026-12-31": "cached"
     }
   },
   "dates": {
